@@ -303,7 +303,7 @@
     </div>
     <div class="tbl-wrap">
       <table class="tbl tuc">
-        <thead><tr><th>Hết hạn</th><th>Khách hàng</th><th>SĐT</th><th>Xe · Sale</th><th>Đơn vị cũ</th><th style="text-align:right">VCX · TNDS</th><th>Kết quả gọi</th></tr></thead>
+        <thead><tr><th>Hết hạn</th><th>Khách hàng</th><th>SĐT</th><th>Xe · Sale · Vay</th><th>Đơn vị cũ</th><th style="text-align:right">VCX · TNDS</th><th>Kết quả gọi</th></tr></thead>
         <tbody id="tucBody"><tr><td colspan="7"><div class="loading"><span class="spin"></span>Đang tải…</div></td></tr></tbody>
       </table>
     </div>
@@ -1128,7 +1128,7 @@ function renderTuc() {
       <td><b class="mono">${esc(x.hetHan)}</b><span class="sub2"><span class="chip ${c}">${esc(t)}</span></span></td>
       <td><b>${esc(x.kh || x.khBh)}</b>${tucXn(x) ? `<span class="sub2"><span class="chip mute">${esc(x.ghep || 'Cần xác nhận')}</span></span>` : ''}${x.khBh && x.kh && norm(x.khBh) !== norm(x.kh) ? `<span class="sub2">Trên đơn BH: ${esc(x.khBh)}</span>` : ''}</td>
       <td>${x.sdt ? `<a class="mono" href="tel:${esc(x.sdt)}">${esc(x.sdt)}</a>` : '<span class="muted">Chưa có</span>'}</td>
-      <td>${esc(x.xe || '—')}<span class="sub2">${esc(x.sale || '')}</span></td>
+      <td>${esc(x.xe || '—')}<span class="sub2">${esc(x.sale || '')}</span>${x.nh ? `<span class="sub2">Vay ${esc(x.nh)}</span>` : ''}</td>
       <td>${esc(x.dv)}<span class="sub2">Kích hoạt ${esc(x.kichHoat)} · ${esc(x.nguon)}</span></td>
       <td class="mono" style="text-align:right">${x.vcx ? num(x.vcx) : '—'}<span class="sub2">${x.tnds ? num(x.tnds) : '—'}</span></td>
       <td>${x.nhac ? `<span class="chip ${x.nhac === 'Quá hẹn gọi lại' ? 'warn' : 'bad'}" style="margin-bottom:4px">${esc(x.nhac)}</span><br>` : ''}<span class="chip ${x.tt === 'Chưa gọi' ? 'mute' : TUC_XONG.includes(x.tt) ? 'ok' : 'warn'}">${esc(x.tt)}</span>
@@ -1191,7 +1191,8 @@ function tucMo(x) {
       <div class="small muted">${esc(x.xe || '—')}${x.sale ? ' · ' + esc(x.sale) : ''}${x.vin ? ' · <span class="mono">' + esc(x.vin) + '</span>' : ''}</div></div>
       <span class="chip ${c}">${esc(t)}</span></div>
     <div class="facts" style="margin-top:10px"><div><span class="lbl">Hết hạn</span><b class="mono">${esc(x.hetHan)}</b></div><div><span class="lbl">Đơn vị cũ</span><b>${esc(x.dv)}</b></div>
-      <div><span class="lbl">VCX</span><b class="mono">${x.vcx ? num(x.vcx) : '—'}</b></div><div><span class="lbl">TNDS</span><b class="mono">${x.tnds ? num(x.tnds) : '—'}</b></div></div>
+      <div><span class="lbl">VCX</span><b class="mono">${x.vcx ? num(x.vcx) : '—'}</b></div><div><span class="lbl">TNDS</span><b class="mono">${x.tnds ? num(x.tnds) : '—'}</b></div>
+      <div><span class="lbl">Ngân hàng</span><b>${esc(x.nh || 'Không vay')}</b></div></div>
     ${x.sdt ? `<a class="btn block" href="tel:${esc(x.sdt)}" style="margin-top:10px">Gọi ${esc(x.sdt)}</a>` : ''}
     ${x.ghiBh || x.ghiGhep ? `<div class="hint" style="margin-top:6px">${esc([x.ghiBh, x.ghiGhep].filter(Boolean).join(' · '))}</div>` : ''}
     ${x.nhac ? `<div class="hint" style="color:var(--bad);font-weight:600">${esc(x.nhac)}</div>` : ''}
