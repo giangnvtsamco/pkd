@@ -213,7 +213,7 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <select id="bhNh" class="inp" aria-label="Ngân hàng"><option>Không vay</option></select>
         <input id="bhNhNguoi" class="inp" placeholder="Người phụ trách · SĐT" aria-label="Người phụ trách ngân hàng và số điện thoại" disabled>
-      </div></div>
+      </div><span class="hint" id="bhNhKt" hidden></span></div>
 
     <div class="field"><span class="lbl">Đề xuất bán hàng · không bắt buộc</span>
       <button class="btn block" id="bhDxBtn" type="button">Chụp ảnh hoặc chọn PDF</button>
@@ -267,7 +267,7 @@
 <script src="https://giangnvtsamco.github.io/samco-core/v1/api.js?v=1.2"></script>
 <script src="https://giangnvtsamco.github.io/samco-core/v1/ui.js?v=1.2"></script>
 <script>
-const KEY = 'appsale_auth', APP_V = '1.18';
+const KEY = 'appsale_auth', APP_V = '1.19';
 /* Lưu bản dữ liệu gần nhất trên máy: mở app là thấy ngay, rồi cập nhật ngầm */
 const cacheKey = () => 'appsale_cache_' + (auth && auth.ten || '');
 const cacheGet = () => store.get(cacheKey()) || {};
@@ -501,6 +501,22 @@ const toISO = s => { const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})
 const fromISO = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
 const amt = s => Number(String(s || '').replace(/[^\d]/g, '')) || 0;
 
+/* v1.19: ngân hàng theo file kế toán (XE · "Ngân hàng (file chị Trâm)"): '' chưa ghi · 'Trả thẳng' · 'Trả góp' · tên ngân hàng.
+   nhTheoKt → giá trị ô chọn ("Không vay" / tên trong danh mục / tên kế toán ghi); '' = để sale tự chọn. */
+const nkNh = s => norm(s).replace(/[^a-z0-9]/g, '');
+function nhTheoKt(kt, banks) {
+  if (!kt || kt === 'Trả góp') return '';
+  if (kt === 'Trả thẳng') return 'Không vay';
+  const k = nkNh(kt);
+  return (banks || []).find(b => nkNh(b) && k.includes(nkNh(b))) || kt;
+}
+/** Chọn sẵn ô ngân hàng theo kế toán (thêm lựa chọn nếu danh mục chưa có) + dòng ghi chú bên dưới. */
+function apNhKt(sel, hint, kt, banks) {
+  const v = nhTheoKt(kt, banks);
+  if (v && ![...sel.options].some(o => o.value === v)) sel.insertAdjacentHTML('beforeend', `<option>${esc(v)}</option>`);
+  sel.value = v || 'Không vay'; // đổi xe: không để lại ngân hàng của xe trước
+  hint.hidden = !kt; hint.textContent = kt ? 'Theo kế toán: ' + kt + (kt === 'Trả góp' ? ' (chưa ghi ngân hàng)' : '') : '';
+}
 function openBh(rec) {
   if (!BH) return;
   bhEdit = rec || null; bhDx = null;
@@ -515,6 +531,7 @@ function openBh(rec) {
   $('input', vp).value = rec && rec.vcxTien ? num(rec.vcxTien) : ''; $('input', tp).value = rec && rec.tndsTien ? num(rec.tndsTien) : '';
   $('input', vp).dataset.auto = $('input', tp).dataset.auto = '';
   $('#bhNh').value = rec && rec.nh ? rec.nh : 'Không vay'; $('#bhNhNguoi').value = rec ? rec.nhNguoi : '';
+  $('#bhNhKt').hidden = true;
   $('#bhGhi').value = rec ? rec.ghiSale : '';
   $('#bhDxName').textContent = rec && rec.deXuat ? 'Đã có đề xuất. Chọn lại nếu cần thay.' : '';
   syncBh(); renderCars();
@@ -548,7 +565,8 @@ $('#bhFind').oninput = () => { bhSel = null; renderCars(); };
 $('#bhCars').onclick = e => {
   if (e.target.id === 'bhDoiXe') { bhSel = null; renderCars(); syncBh(); return; }
   const b = e.target.closest('.car-opt[data-vin]'); if (!b || b.disabled) return;
-  bhSel = BH.cars.find(c => c.vin === b.dataset.vin); $('#bhFind').value = ''; renderCars(); autoPhi(); syncBh();
+  bhSel = BH.cars.find(c => c.vin === b.dataset.vin); $('#bhFind').value = ''; renderCars(); autoPhi();
+  apNhKt($('#bhNh'), $('#bhNhKt'), bhSel.nhKt, BH.banks); syncBh();
 };
 /* v1.9: tự điền số tiền theo bảng phí (VCX = tỷ lệ × giá HĐ, tối thiểu; TNDS theo dòng xe + mục đích).
    Chỉ điền ô đang trống hoặc ô app đã tự điền trước đó; số sale tự gõ thì giữ nguyên. */

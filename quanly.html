@@ -240,7 +240,7 @@
     <div class="card step" id="xlsCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <span style="display:flex;flex-direction:column;gap:2px"><span class="sect">File Excel chị Trâm · nguồn đầy đủ</span>
-          <span class="hint">Thêm xe chưa có trong app. Xe đã có: chỉ bổ sung SĐT, giá khi còn trống.</span></span>
+          <span class="hint">Thêm xe chưa có trong app. Xe đã có: bổ sung SĐT, giá khi còn trống; ngân hàng theo file.</span></span>
         <label class="btn out" for="xlsIn">Tải file Excel</label>
         <input id="xlsIn" type="file" accept=".xlsx,.xls" hidden>
       </div>
@@ -303,7 +303,7 @@
     </div>
     <div class="tbl-wrap">
       <table class="tbl tuc">
-        <thead><tr><th>Hết hạn</th><th>Khách hàng</th><th>SĐT</th><th>Xe · Sale</th><th>Đơn vị cũ</th><th style="text-align:right">VCX · TNDS</th><th>Kết quả gọi</th></tr></thead>
+        <thead><tr><th>Hết hạn</th><th>Khách hàng</th><th>SĐT</th><th>Xe · Sale · Vay</th><th>Đơn vị cũ</th><th style="text-align:right">VCX · TNDS</th><th>Kết quả gọi</th></tr></thead>
         <tbody id="tucBody"><tr><td colspan="7"><div class="loading"><span class="spin"></span>Đang tải…</div></td></tr></tbody>
       </table>
     </div>
@@ -699,6 +699,7 @@
     <label class="field"><span class="lbl">Vay ngân hàng</span><select id="bnNh" class="inp"><option>Không vay</option></select></label>
     <label class="field"><span class="lbl">Người phụ trách NH</span><input id="bnNhNguoi" class="inp" disabled></label>
   </div>
+  <span class="hint" id="bnNhKt" hidden></span>
   <label class="field"><span class="lbl">Ghi chú</span><input id="bnGhi" class="inp" placeholder="Không bắt buộc"></label>
   <label class="field"><span class="lbl">Đề xuất bán hàng (ảnh/PDF, không bắt buộc)</span><input id="bnFile" class="inp" type="file" accept="image/*,application/pdf"></label>
   <button class="btn pri block" id="bnSave">Tạo hồ sơ</button>
@@ -740,7 +741,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.18', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.19', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -977,7 +978,7 @@ $('#btnSave').onclick = () => {
 
 /* ---------- File Excel chị Trâm (nguồn đầy đủ) · v1.8 ----------
  * Đọc mọi sheet, tự nhận dòng tiêu đề (có "Số khung"), kể cả tiêu đề lặp lại theo từng tháng.
- * Chỉ lấy: số khung, khách, loại xe, màu ngoại thất, NVBH, giá bán xe, số hợp đồng, ngày hóa đơn, SĐT.
+ * Chỉ lấy: số khung, khách, loại xe, màu ngoại thất, NVBH, giá bán xe, số hợp đồng, ngày hóa đơn, SĐT, trả góp/thẳng + ngân hàng (v1.19).
  * Không đọc CCCD/MST, địa chỉ, email, ngày sinh. */
 let XL = null, xlRows = [], xlChon = {}, xlAll = false;
 function xlCols(h) {
@@ -987,7 +988,8 @@ function xlCols(h) {
     vin: f(c => c.includes('so khung')), kh: f(c => c === 'khach hang'), loai: f(c => c === 'loai xe'),
     mau: mauCoc >= 0 ? mauCoc : f(c => c.startsWith('mau ngoai that')), nvbh: f(c => c === 'nvbh'),
     gia: f(c => c === 'gia ban xe'), hopDong: f(c => c === 'so hop dong'), ngay: f(c => c === 'ngay hoa don'),
-    sdt: f(c => c === 'sdt' || c.startsWith('so dien thoai'))
+    sdt: f(c => c === 'sdt' || c.startsWith('so dien thoai')),
+    tra: f(c => c.startsWith('tra gop')), nh: f(c => c === 'ngan hang')
   };
 }
 function xlDate(v) {
@@ -1019,7 +1021,7 @@ function xlRead(wb) {
       const g = k => (c[k] >= 0 ? r[c[k]] : '');
       out.push({ vin: String(g('vin')).trim(), kh: String(g('kh')).trim(), loai: String(g('loai')).trim(), mau: String(g('mau')).trim(),
         nvbh: String(g('nvbh')).trim(), gia: Number(String(g('gia')).replace(/[^\d]/g, '')) || '', hopDong: String(g('hopDong')).trim(),
-        ngay: xlDate(g('ngay')), sdt: String(g('sdt')).trim() });
+        ngay: xlDate(g('ngay')), sdt: String(g('sdt')).trim(), tra: String(g('tra')).trim(), nh: String(g('nh')).trim() });
     });
   });
   return out;
@@ -1038,7 +1040,7 @@ $('#xlsIn').onchange = async e => {
 function xlSale(x) { return xlChon[x.vin] || x.sale; }
 function renderXl() {
   const m = XL.moi, thieu = m.filter(x => !xlSale(x)), xong = m.filter(x => x.xong).length;
-  const nS = XL.bosung.filter(b => b.sdt).length, nG = XL.bosung.filter(b => b.gia).length;
+  const nS = XL.bosung.filter(b => b.sdt).length, nG = XL.bosung.filter(b => b.gia).length, nN = XL.bosung.filter(b => b.nh).length;
   const ds = xlAll ? m : thieu;
   const all = (D.staffAll || []).slice().sort((a, b) => (b.dangLam - a.dangLam));
   const opt = x => '<option value="">— Chọn —</option>' + all.map(s => `<option value="${esc(s.ten)}"${s.ten === xlSale(x) ? ' selected' : ''}${x.amb && x.amb.includes(s.ten) ? ' style="font-weight:700"' : ''}>${esc(s.ten)}${s.dangLam ? '' : ' (đã nghỉ)'}</option>`).join('');
@@ -1047,7 +1049,7 @@ function renderXl() {
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <span class="chip acc">${m.length} xe mới</span>
       <span class="chip ok">${xong} xe cavet đã xong (HĐ trước ${esc(XL.xongTruoc)})</span>
-      <span class="chip ok">Bổ sung ${nS} SĐT · ${nG} giá</span>
+      <span class="chip ok">Bổ sung ${nS} SĐT · ${nG} giá · ${nN} ngân hàng</span>
       ${thieu.length ? `<span class="chip warn">${thieu.length} xe cần chọn sale</span>` : ''}
       <span class="chip mute">Bỏ qua: ${XL.bo.truocMoc} trước mốc · ${XL.bo.khongDoi} không có gì mới${XL.bo.loi ? ' · ' + XL.bo.loi + ' lỗi' : ''}</span>
     </div>
@@ -1072,7 +1074,7 @@ $('#xlsOut').addEventListener('click', e => {
   if (e.target.id === 'xlSave') busy(e.target, 'Đang lưu', async () => {
     try {
       const r = await call('excelImport', PIN, xlRows, xlChon);
-      toast('Đã thêm ' + r.them + ' xe (' + r.xong + ' xe cavet đã xong) · bổ sung ' + r.sdt + ' SĐT, ' + r.gia + ' giá' + (r.thieuSale ? ' · ' + r.thieuSale + ' xe chưa chọn sale' : ''));
+      toast('Đã thêm ' + r.them + ' xe (' + r.xong + ' xe cavet đã xong) · bổ sung ' + r.sdt + ' SĐT, ' + r.gia + ' giá, ' + (r.nh || 0) + ' ngân hàng' + (r.thieuSale ? ' · ' + r.thieuSale + ' xe chưa chọn sale' : ''));
       XL = null; $('#xlsOut').hidden = true; loadCavet();
     } catch (err) { toast(String(err), 1); }
   });
@@ -1126,7 +1128,7 @@ function renderTuc() {
       <td><b class="mono">${esc(x.hetHan)}</b><span class="sub2"><span class="chip ${c}">${esc(t)}</span></span></td>
       <td><b>${esc(x.kh || x.khBh)}</b>${tucXn(x) ? `<span class="sub2"><span class="chip mute">${esc(x.ghep || 'Cần xác nhận')}</span></span>` : ''}${x.khBh && x.kh && norm(x.khBh) !== norm(x.kh) ? `<span class="sub2">Trên đơn BH: ${esc(x.khBh)}</span>` : ''}</td>
       <td>${x.sdt ? `<a class="mono" href="tel:${esc(x.sdt)}">${esc(x.sdt)}</a>` : '<span class="muted">Chưa có</span>'}</td>
-      <td>${esc(x.xe || '—')}<span class="sub2">${esc(x.sale || '')}</span></td>
+      <td>${esc(x.xe || '—')}<span class="sub2">${esc(x.sale || '')}</span>${x.nh ? `<span class="sub2">Vay ${esc(x.nh)}</span>` : ''}</td>
       <td>${esc(x.dv)}<span class="sub2">Kích hoạt ${esc(x.kichHoat)} · ${esc(x.nguon)}</span></td>
       <td class="mono" style="text-align:right">${x.vcx ? num(x.vcx) : '—'}<span class="sub2">${x.tnds ? num(x.tnds) : '—'}</span></td>
       <td>${x.nhac ? `<span class="chip ${x.nhac === 'Quá hẹn gọi lại' ? 'warn' : 'bad'}" style="margin-bottom:4px">${esc(x.nhac)}</span><br>` : ''}<span class="chip ${x.tt === 'Chưa gọi' ? 'mute' : TUC_XONG.includes(x.tt) ? 'ok' : 'warn'}">${esc(x.tt)}</span>
@@ -1189,7 +1191,8 @@ function tucMo(x) {
       <div class="small muted">${esc(x.xe || '—')}${x.sale ? ' · ' + esc(x.sale) : ''}${x.vin ? ' · <span class="mono">' + esc(x.vin) + '</span>' : ''}</div></div>
       <span class="chip ${c}">${esc(t)}</span></div>
     <div class="facts" style="margin-top:10px"><div><span class="lbl">Hết hạn</span><b class="mono">${esc(x.hetHan)}</b></div><div><span class="lbl">Đơn vị cũ</span><b>${esc(x.dv)}</b></div>
-      <div><span class="lbl">VCX</span><b class="mono">${x.vcx ? num(x.vcx) : '—'}</b></div><div><span class="lbl">TNDS</span><b class="mono">${x.tnds ? num(x.tnds) : '—'}</b></div></div>
+      <div><span class="lbl">VCX</span><b class="mono">${x.vcx ? num(x.vcx) : '—'}</b></div><div><span class="lbl">TNDS</span><b class="mono">${x.tnds ? num(x.tnds) : '—'}</b></div>
+      <div><span class="lbl">Ngân hàng</span><b>${esc(x.nh || 'Không vay')}</b></div></div>
     ${x.sdt ? `<a class="btn block" href="tel:${esc(x.sdt)}" style="margin-top:10px">Gọi ${esc(x.sdt)}</a>` : ''}
     ${x.ghiBh || x.ghiGhep ? `<div class="hint" style="margin-top:6px">${esc([x.ghiBh, x.ghiGhep].filter(Boolean).join(' · '))}</div>` : ''}
     ${x.nhac ? `<div class="hint" style="color:var(--bad);font-weight:600">${esc(x.nhac)}</div>` : ''}
@@ -1324,6 +1327,15 @@ $('#bqFind').oninput = () => renderBq();
 $('#bqList').onclick = e => { const b = e.target.closest('.q-item'); if (b) openBq(b.dataset.id); };
 
 const SR_DIA_CHI = 'Số 1135 Quốc Lộ 1A, Tân Tạo, HCM';
+/* v1.19: sale chọn ngân hàng khác file kế toán (kế toán chưa ghi thì không báo) */
+function nhKhacKt(x) {
+  const kt = x.nhKt;
+  if (!kt) return false;
+  if (kt === 'Trả thẳng') return !!x.nh;
+  if (kt === 'Trả góp') return !x.nh;
+  const k = norm(kt).replace(/[^a-z0-9]/g, ''), n = norm(x.nh).replace(/[^a-z0-9]/g, '');
+  return !n || !k.includes(n);
+}
 /* Tin đăng ký gửi đơn vị bảo hiểm */
 function emailText(x, f) {
   const v = f.vcx === 'Không' ? 0 : amt(f.vcxTien), t = f.tnds === 'Không' ? 0 : amt(f.tndsTien);
@@ -1401,7 +1413,7 @@ function drawBq(x) {
     <div class="facts">
       <div><span class="lbl">VCX · ${esc(f.vcx)}</span><input class="inp mono" id="fV" value="${f.vcxTien ? num(f.vcxTien) : ''}" ${f.vcx === 'Không' || xong ? 'disabled' : ''}></div>
       <div><span class="lbl">TNDS · ${esc(f.tnds)}</span><input class="inp mono" id="fT" value="${f.tndsTien ? num(f.tndsTien) : ''}" ${f.tnds === 'Không' || xong ? 'disabled' : ''}></div>
-      <div><span class="lbl">Mục đích · vay</span><b>${esc(x.mucDich === 'Kinh doanh' ? 'Kinh doanh' : x.mucDich ? 'Không KD' : '—')}</b><span>${esc(x.nh ? x.nh + (x.nhNguoi ? ' · ' + x.nhNguoi : '') : 'Không vay')}</span></div>
+      <div><span class="lbl">Mục đích · vay</span><b>${esc(x.mucDich === 'Kinh doanh' ? 'Kinh doanh' : x.mucDich ? 'Không KD' : '—')}</b><span>${esc(x.nh ? x.nh + (x.nhNguoi ? ' · ' + x.nhNguoi : '') : 'Không vay')}</span>${nhKhacKt(x) ? `<span class="small b" style="color:var(--warn)">⚠ Kế toán: ${esc(x.nhKt)}</span>` : ''}</div>
       <div><span class="lbl">Hồ sơ</span>${x.deXuat ? `<a href="${driveUrl(x.deXuat)}" target="_blank" rel="noopener" class="b">Đề xuất bán hàng</a>` : '<span class="muted">Chưa có đề xuất</span>'}${x.fileHd ? `<a href="${driveUrl(x.fileHd)}" target="_blank" rel="noopener" class="b">Hóa đơn xe</a>` : '<span class="muted">Chưa có hóa đơn PDF</span>'}</div>
     </div>
     <div id="fPhi" style="display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;padding:10px 12px">${phiHTML(x, f)}</div>
@@ -1470,6 +1482,22 @@ $('#btnBcSheet').onclick = () => busy($('#btnBcSheet'), 'Đang cập nhật', as
 });
 
 /* Đăng ký bảo hiểm thay sale */
+/* v1.19: ngân hàng theo file kế toán (XE · "Ngân hàng (file chị Trâm)"): '' chưa ghi · 'Trả thẳng' · 'Trả góp' · tên ngân hàng.
+   nhTheoKt → giá trị ô chọn ("Không vay" / tên trong danh mục / tên kế toán ghi); '' = để sale tự chọn. */
+const nkNh = s => norm(s).replace(/[^a-z0-9]/g, '');
+function nhTheoKt(kt, banks) {
+  if (!kt || kt === 'Trả góp') return '';
+  if (kt === 'Trả thẳng') return 'Không vay';
+  const k = nkNh(kt);
+  return (banks || []).find(b => nkNh(b) && k.includes(nkNh(b))) || kt;
+}
+/** Chọn sẵn ô ngân hàng theo kế toán (thêm lựa chọn nếu danh mục chưa có) + dòng ghi chú bên dưới. */
+function apNhKt(sel, hint, kt, banks) {
+  const v = nhTheoKt(kt, banks);
+  if (v && ![...sel.options].some(o => o.value === v)) sel.insertAdjacentHTML('beforeend', `<option>${esc(v)}</option>`);
+  sel.value = v || 'Không vay'; // đổi xe: không để lại ngân hàng của xe trước
+  hint.hidden = !kt; hint.textContent = kt ? 'Theo kế toán: ' + kt + (kt === 'Trả góp' ? ' (chưa ghi ngân hàng)' : '') : '';
+}
 let BN = null, bnSel = null;
 const bnPick = (id, val) => $$('#' + id + ' .pill').forEach(b => b.classList.toggle('on', b.dataset.v === val));
 const bnVal = id => { const b = $('#' + id + ' .pill.on'); return b ? b.dataset.v : ''; };
@@ -1500,7 +1528,7 @@ function bnRenderCars() {
 }
 $('#btnBhNew').onclick = async () => {
   bnSel = null; $('#bnSel').hidden = true; $('#bnFind').value = ''; $('#bnVcxTien').value = ''; $('#bnTndsTien').value = ''; $('#bnAll').checked = false;
-  $('#bnVcxTien').dataset.auto = $('#bnTndsTien').dataset.auto = ''; $('#bnGhi').value = ''; $('#bnFile').value = ''; $('#bnNhNguoi').value = '';
+  $('#bnVcxTien').dataset.auto = $('#bnTndsTien').dataset.auto = ''; $('#bnGhi').value = ''; $('#bnFile').value = ''; $('#bnNhNguoi').value = ''; $('#bnNhKt').hidden = true;
   const d = new Date(), p = n => String(n).padStart(2, '0'); $('#bnNgay').value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   $('#bnVcx').innerHTML = $('#bnTnds').innerHTML = LOAI_BH.map(v => `<button class="pill" type="button" data-v="${esc(v)}">${esc(v)}</button>`).join('');
   bnPick('bnVcx', 'Không'); bnPick('bnTnds', 'Không'); bnPick('bnMd', 'Không kinh doanh'); bnSync();
@@ -1518,6 +1546,7 @@ $('#bnCars').onclick = e => {
   bnSel = BN.cars.find(c => c.vin === b.dataset.vin);
   $('#bnSel').hidden = false;
   $('#bnSel').innerHTML = `<b>${esc(bnSel.kh)}</b> · <span class="mono">${esc(bnSel.vin)}</span><br><span class="small muted">${esc(bnSel.xe)} ${esc(bnSel.mau)} · Sale: <b>${esc(bnSel.sale || 'chưa có')}</b>${bnSel.gia ? ' · giá HĐ ' + num(bnSel.gia) : ' · <b style="color:var(--warn)">chưa có giá HĐ</b>'}</span>`;
+  apNhKt($('#bnNh'), $('#bnNhKt'), bnSel.nhKt, BN.banks);
   bnRenderCars(); bnAutoPhi(); bnSync();
 };
 ['bnMd', 'bnVcx', 'bnTnds'].forEach(id => $('#' + id).addEventListener('click', e => { const b = e.target.closest('.pill'); if (!b) return; bnPick(id, b.dataset.v); bnAutoPhi(); bnSync(); }));
@@ -1546,8 +1575,8 @@ $('#bnSave').onclick = () => {
 // v1.17: chờ nạp xong totrinh.js, kho.js (trước đây tải lại trang ở #totrinh báo lỗi ttOpen chưa có)
 document.addEventListener('DOMContentLoaded', () => { if (PIN) start(); else showLogin(); });
 </script>
-<script src="goiy.js?v=1.18"></script>
-<script src="totrinh.js?v=1.18"></script>
-<script src="kho.js?v=1.18"></script>
+<script src="goiy.js?v=1.19"></script>
+<script src="totrinh.js?v=1.19"></script>
+<script src="kho.js?v=1.19"></script>
 </body>
 </html>
