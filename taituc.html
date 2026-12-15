@@ -256,7 +256,7 @@ function render() {
       <div class="top"><span class="t">${esc(x.kh)}</span><span class="chip ${c}">${esc(t)}</span></div>
       ${x.khBh ? `<div class="s">Tên trên đơn bảo hiểm: <b>${esc(x.khBh)}</b></div>` : ''}
       ${x.canKiem ? '<div class="can-kiem">Cần kiểm · xác nhận lại tên khách và xe khi gọi</div>' : ''}
-      <div class="s">Hết hạn <b class="mono">${esc(x.hetHan)}</b> · ${esc(x.xe || '—')}${x.vin ? ' · <span class="mono">' + esc(x.vin.slice(-6)) + '</span>' : ''}${x.nh ? ' · Vay <b>' + esc(x.nh) + '</b>' : ''}</div>
+      <div class="s">Hết hạn <b class="mono">${esc(x.hetHan)}</b> · ${esc(x.xe || '—')}${x.vin ? ' · <span class="mono">' + esc(x.vin.slice(-6)) + '</span>' : ''}</div>
       <div class="s">Đơn vị cũ <b>${esc(x.dv || '—')}</b> · VCX <b class="mono">${x.vcx ? num(x.vcx) : '—'}</b> · TNDS <b class="mono">${x.tnds ? num(x.tnds) : '—'}</b></div>
       ${x.nh ? `<div class="s">Ngân hàng cho vay <b>${esc(x.nh)}</b></div>` : ''}
       <div class="s"><span class="chip ${ttCls(x.tt)}">${esc(x.tt)}</span>${x.tt === 'Hẹn gọi lại' && x.hen ? ` <b style="color:var(--${henToi ? 'bad' : 'warn'})">Hẹn ${esc(x.hen)}</b>` : ''}${x.hieuLuc ? ` · hiệu lực mới <b class="mono">${esc(x.hieuLuc)}</b>` : ''}${x.dvMoi ? ' · ' + esc(x.dvMoi) : ''}</div>
