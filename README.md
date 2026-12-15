@@ -1,6 +1,6 @@
 # Phòng Kinh Doanh · VinFast SAMCO Bình Tân (trước đây: App Sale)
 
-https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.18** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
+https://kinhdoanh.vinfastsamcobinhtan.com · bản **v1.19** (link cũ sale.vinfastsamcobinhtan.com tự chuyển sang)
 
 ## Kiến trúc
 Giao diện (GitHub Pages) → Apps Script (link `/exec` trong `config.js`) → Google Sheet + Drive.
@@ -35,6 +35,7 @@ Dùng bộ chung `samco-core/v1`.
 3. Đổi link Apps Script: chỉ sửa `config.js`.
 
 ## Phiên bản
+- v1.19 (15/12/2026): nạp file Excel chị Trâm đọc thêm cột "Trả góp/ thẳng" + "Ngân hàng", lưu ở cột `Ngân hàng (file chị Trâm)` của sheet XE (tự thêm trước "Tạo lúc"; file mới ghi khác thì cập nhật). Form bảo hiểm (sale, đăng ký thay sale) chọn sẵn ngân hàng theo kế toán + dòng "Theo kế toán: …"; chi tiết hồ sơ ở trang Quản lý báo ⚠ khi sale chọn khác. Đổi cả Apps Script (1.19).
 - v1.18 (11/12/2026): bảo hiểm chỉ còn 1 ô tick **Đã xác nhận** (Chờ xác nhận → Đã xác nhận). Bỏ bước Thu tiền, Thanh toán, ô "đã thu tiền khách" và danh sách việc cần làm. Thanh toán Giang tick cột THANH TOÁN trên file "BÁO CÁO BẢO HIỂM"; app ghi lại báo cáo vẫn giữ tick (khóa theo mã hồ sơ ở cột G ẩn). Dữ liệu cột "VCX/TNDS đã thu", "Việc đã làm" trên Sheet giữ nguyên. Hồ sơ cũ ở bước Thu tiền/Thanh toán tính là đã xác nhận. Đổi cả Apps Script (1.18).
 - v1.17.3 (08/12/2026): trang `/taituc` hết hiện mãi dòng "Đã có bản mới" (số phiên bản trong trang còn ghi 1.16 từ khi lên 1.17). Chỉ đổi giao diện.
 - v1.17.2 (07/12/2026): ô gợi ý mã SP không tự đóng khi cuộn.
