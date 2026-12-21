@@ -76,6 +76,9 @@
   /* Kho PK (v1.17) */
   .kh-sua{min-height:34px;width:76px;padding:4px 8px;text-align:right}
   .kh-sua.doi{border-color:var(--accent);background:var(--accent-soft);font-weight:800}
+  .kh-lech td{background:var(--bad-soft)}
+  .kh-lech .kh-tong,.kh-lech .kh-bv{color:var(--bad)!important;font-weight:800}
+  .pill.kh-lech-pill:not(.on){border-color:var(--bad);color:var(--bad)}
   .kh-grid{display:grid;grid-template-columns:minmax(380px,1fr) minmax(0,1fr);gap:16px;align-items:start}
   @media (max-width:1100px){.kh-grid{grid-template-columns:1fr}}
   .kh-col{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -405,10 +408,10 @@
       </div>
       <div id="khTonBox" style="display:flex;flex-direction:column;gap:10px">
         <div class="kpi">
-          <div><span class="k">Mã còn hàng</span><span class="v acc" id="khK1">–</span></div>
-          <div><span class="k">Tổng số món</span><span class="v" id="khK2">–</span></div>
-          <div><span class="k">Giá trị (giá Bravo)</span><span class="v" id="khK3">–</span></div>
-          <div><span class="k">Lần xuất tháng này</span><span class="v ok" id="khK4">–</span></div>
+          <div><span class="k">Mã lệch Bravo</span><span class="v bad" id="khK1">–</span></div>
+          <div><span class="k">Tổng số món (4 chỗ)</span><span class="v" id="khK2">–</span></div>
+          <div><span class="k">Giá trị tồn Bravo</span><span class="v" id="khK3">–</span></div>
+          <div><span class="k">File Bravo tháng</span><span class="v acc" id="khK4">–</span></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <div class="pills" id="khTonVt" style="flex-wrap:wrap"></div>
@@ -418,7 +421,7 @@
           <button class="btn sm pri" type="button" id="khSuaBtn">Sửa số</button>
           <button class="btn sm" type="button" id="khCcBtn">Chuyển chỗ</button>
           <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="khTonAm"> Hiện cả mã hết hàng</label>
-          <label class="btn sm" style="margin-left:auto;cursor:pointer" id="khDkLai">Nạp lại file Bravo<input id="khDkLaiFile" type="file" accept=".xls,.xlsx" hidden></label>
+          <label class="btn sm" style="margin-left:auto;cursor:pointer" id="khDkLai">Nạp file Bravo tháng<input id="khDkLaiFile" type="file" accept=".xls,.xlsx" hidden></label>
         </div>
         <div class="card flat" id="khSuaBar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;position:sticky;top:0;z-index:3;border-color:var(--accent)" hidden>
           <b class="small" id="khSuaN" style="flex:1;min-width:160px"></b>
@@ -426,10 +429,10 @@
           <button class="btn sm pri" type="button" id="khSuaLuu">Lưu</button>
         </div>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>Mã số</th><th>Tên</th><th style="text-align:right">Kho phụ kiện</th><th style="text-align:right">Tủ trưng bày</th><th style="text-align:right">Xe trưng bày</th><th style="text-align:right">Kho dịch vụ</th><th style="text-align:right">Tổng</th><th style="text-align:right">Giá trị</th></tr></thead>
+          <thead><tr><th>Mã số</th><th>Tên</th><th style="text-align:right">Kho phụ kiện</th><th style="text-align:right">Tủ trưng bày</th><th style="text-align:right">Xe trưng bày</th><th style="text-align:right">Kho dịch vụ</th><th style="text-align:right">Tổng</th><th style="text-align:right">Bravo</th><th style="text-align:right">Giá trị Bravo</th></tr></thead>
           <tbody id="khTonBody"></tbody></table></div>
         <span class="hint" id="khTonNote"></span>
-        <span class="hint">Tồn đầu kỳ từ Bravo vào hết Kho phụ kiện. Bấm "Sửa số" để gõ số đang có ở từng chỗ rồi Lưu (app ghi 1 phiếu điều chỉnh, xem lại ở Lịch sử). Đem hàng đi chỗ khác thì bấm "Chuyển chỗ". Bấm một mã để xem lịch sử.</span>
+        <span class="hint">Số ở 4 chỗ là số bạn tự điền: nhập, xuất không làm đổi. Bấm "Sửa số" để gõ số rồi Lưu (app ghi 1 phiếu điều chỉnh, xem lại ở Lịch sử). Mỗi tháng nạp file Bravo "Báo cáo tồn kho PHỤ KIỆN" để so, file Bravo không đổi số ở 4 chỗ. Bấm một mã để xem lịch sử.</span>
       </div>
     </div>
 
@@ -476,9 +479,9 @@
         </div>
         <div class="card" id="khMktBox"><span class="sect">Marketing</span>
           <label class="field"><span class="lbl">Người nhận <span class="req">*</span></span><input id="khXuNhan" class="inp" placeholder="Tên người bên Marketing nhận hàng"></label>
-          <span class="hint">Marketing tự làm biên bản bàn giao với khách và gửi kế toán xuất kho. App chỉ trừ kho, lưu lịch sử.</span>
+          <span class="hint">Marketing tự làm biên bản bàn giao với khách và gửi kế toán xuất kho. App lưu lịch sử.</span>
         </div>
-        <div class="card" id="khNbBox"><span class="sect">Giấy xuất kho chưa trừ kho</span>
+        <div class="card" id="khNbBox"><span class="sect">Giấy xuất kho chưa xuất</span>
           <div id="khNbCho" style="display:flex;flex-direction:column;gap:6px"></div>
           <span class="hint">Giấy đề nghị xuất kho ở tab Tờ trình. Bấm để chép hàng.</span>
         </div>
@@ -490,7 +493,7 @@
           <div id="khXuTbl"></div>
           <label class="field" id="khXuNccBox" style="max-width:360px" hidden><span class="lbl">Nhà cung cấp món mua ngoài <span class="req">*</span></span><input id="khXuNcc" class="inp" placeholder="VD: Phim cách nhiệt ABC"></label>
           <div><button class="btn sm" type="button" id="khXuThem">+ Thêm dòng</button></div>
-          <span class="hint">Cột Hàng: "Mua ngoài" = món đặt NCC lắp / giao thẳng (VD: dán phim). App ghi luôn phiếu nhập PK ngoài để cuối tháng gom đề xuất mua; giá nhập để trống được, điền khi chốt với NCC. "Không trừ" = không đụng tới kho.</span>
+          <span class="hint">Cột Hàng: "Mua ngoài" = món đặt NCC lắp / giao thẳng (VD: dán phim). App ghi luôn phiếu nhập PK ngoài để cuối tháng gom đề xuất mua; giá nhập để trống được, điền khi chốt với NCC.</span>
           <label class="field"><span class="lbl">Ghi chú</span><input id="khXuGhi" class="inp" placeholder="Không bắt buộc"></label>
           <b class="mono small" id="khXuTong"></b>
         </div>
@@ -741,7 +744,7 @@ $('#lgBtn').onclick = () => busy($('#lgBtn'), 'Đang kiểm tra', async () => {
 $('#lgPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lgBtn').click(); });
 // đủ 4 số là tự vào, không cần bấm nút
 $('#lgPin').addEventListener('input', () => { if (/^\d{4}$/.test($('#lgPin').value.trim()) && !$('#lgBtn').disabled) $('#lgBtn').click(); });
-appFoot('Phòng Kinh Doanh · Quản lý', '1.19', $('#appFoot'));
+appFoot('Phòng Kinh Doanh · Quản lý', '1.20', $('#appFoot'));
 $('#btnOut').onclick = () => { try { sessionStorage.removeItem('appsale_admin'); } catch (e) {} PIN = ''; showLogin(); };
 
 /* v1.9.1: nhớ trạng thái màn hình (tab, bộ lọc, bản nháp) để trình duyệt tải lại trang thì mở đúng chỗ cũ.
@@ -1575,8 +1578,8 @@ $('#bnSave').onclick = () => {
 // v1.17: chờ nạp xong totrinh.js, kho.js (trước đây tải lại trang ở #totrinh báo lỗi ttOpen chưa có)
 document.addEventListener('DOMContentLoaded', () => { if (PIN) start(); else showLogin(); });
 </script>
-<script src="goiy.js?v=1.19"></script>
-<script src="totrinh.js?v=1.19"></script>
-<script src="kho.js?v=1.19"></script>
+<script src="goiy.js?v=1.20"></script>
+<script src="totrinh.js?v=1.20"></script>
+<script src="kho.js?v=1.20"></script>
 </body>
 </html>

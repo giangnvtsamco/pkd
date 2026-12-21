@@ -1,4 +1,4 @@
-/* Tab Kho PK · trang Quản lý Phòng Kinh Doanh (v1.17)
+/* Tab Kho PK · trang Quản lý Phòng Kinh Doanh (v1.17 · v1.20: 4 chỗ là số tự điền, so với file Bravo tháng)
  * Tồn kho phụ kiện, quà tặng · nhập hàng (P.DV giao) · xuất tặng khách qua sale, đưa Marketing, dùng nội bộ
  * · Biên bản bàn giao, Giấy đề nghị xuất hóa đơn, Phiếu đề xuất mua hàng hóa (A4) · kiểm kho tháng 6, tháng 12.
  * CCCD, địa chỉ khách chỉ để in: giữ trong trang này, không gửi lên máy chủ, tải lại trang là mất.
@@ -18,9 +18,9 @@
   let YF = 'cho';  // lọc yêu cầu sale: cho | all
 
   /** Hộp hỏi trong trang (không dùng confirm/prompt của trình duyệt) · nhap: tên ô nhập (có thì trả chữ, không thì trả true) */
-  function hoi(txt, nhap, ok) {
+  function hoi(txt, nhap, ok, macDinh) {
     return new Promise(res => {
-      $('#khHoiTxt').textContent = txt; $('#khHoiIn').hidden = !nhap; $('#khHoiIn').value = ''; $('#khHoiIn').placeholder = nhap || '';
+      $('#khHoiTxt').textContent = txt; $('#khHoiIn').hidden = !nhap; $('#khHoiIn').value = macDinh || ''; $('#khHoiIn').placeholder = nhap || '';
       $('#khHoiOk').textContent = ok || 'Đồng ý';
       const xong = v => { $('#khHoiOk').onclick = $('#khHoiNo').onclick = null; closeDlg('khHoiDlg'); res(v); };
       $('#khHoiOk').onclick = () => xong(nhap ? $('#khHoiIn').value.trim() : true);
@@ -32,7 +32,7 @@
     try { return await call(fn, PIN, ...a); }
     catch (e) { if (/PIN/.test(String(e))) { try { sessionStorage.removeItem('appsale_admin'); } catch (x) {} toast(e, 1); showLogin(); } throw e; }
   }
-  function nap(d) { ['ton', 'phieu', 'cho', 'daDx', 'dot', 'loai', 'dm', 'giay', 'yc', 'sales'].forEach(k => { if (d && k in d) K[k] = d[k]; }); }
+  function nap(d) { ['ton', 'bravo', 'phieu', 'cho', 'daDx', 'dot', 'loai', 'dm', 'giay', 'yc', 'sales'].forEach(k => { if (d && k in d) K[k] = d[k]; }); }
 
   /* ---------- Tải ---------- */
   async function open() {
@@ -81,59 +81,72 @@
       const h = a[hi].map(norm), h2 = (a[hi + 1] || []).map(norm);
       const col = (re, arr) => (arr || h).findIndex(c => re.test(c));
       const cMa = col(/^ma so$/), cTen = col(/^ten (mat )?hang/), cDvt = col(/^dvt$|^don vi/);
-      let cSl = col(/^so luong$/, h2), cGia = col(/^don gia$/, h2), start = hi + 2;
-      if (cSl < 0) { cSl = col(/^(ton kho|so luong|ton)$/); cGia = col(/^don gia$/); start = hi + 1; }
+      let cSl = col(/^so luong$/, h2), cGia = col(/^don gia$/, h2), cGt = col(/^(gia tri|thanh tien)$/, h2), start = hi + 2;
+      if (cSl < 0) { cSl = col(/^(ton kho|so luong|ton)$/); cGia = col(/^don gia$/); cGt = col(/^(gia tri|thanh tien)$/); start = hi + 1; }
       if (cMa < 0 || cSl < 0) continue;
       const rows = [];
       for (let i = start; i < a.length; i++) {
         const r = a[i], ma = String(r[cMa] || '').trim();
         if (!ma || !/^[A-Za-z0-9][A-Za-z0-9._-]{2,}$/.test(ma)) continue;
-        rows.push({ ma: ma.toUpperCase(), ten: String(r[cTen] || '').trim(), dvt: cDvt >= 0 ? String(r[cDvt] || '').trim() : '', sl: Number(r[cSl]) || 0, gia: cGia >= 0 ? Number(r[cGia]) || 0 : 0 });
+        rows.push({ ma: ma.toUpperCase(), ten: String(r[cTen] || '').trim(), dvt: cDvt >= 0 ? String(r[cDvt] || '').trim() : '', sl: Number(r[cSl]) || 0, gia: cGia >= 0 ? Number(r[cGia]) || 0 : 0, gt: cGt >= 0 ? Number(r[cGt]) || 0 : 0 });
       }
+      // tháng của file: ngày cuối cùng ghi ở phần đầu báo cáo (VD "Từ ngày 01/11/2026 đến ngày 30/11/2026")
+      const dd = a.slice(0, hi).map(r => r.join(' ')).join(' ').match(/\d{1,2}\/\d{1,2}\/\d{4}/g);
+      rows.thang = dd ? dd[dd.length - 1].replace(/^\d{1,2}\/(\d{1,2})\/(\d{4})$/, (x, m, y) => m.padStart(2, '0') + '/' + y) : '';
       if (rows.length) return rows;
     }
     throw 'Không thấy bảng tồn kho trong file (cần cột "Mã số", "Tên mặt hàng", "Số lượng").';
   }
   window.khoDocBravo = docBravo; // để kiểm thử
 
-  /* ---------- 1 · Tồn kho ---------- */
+  /* ---------- 1 · Tồn kho ----------
+   * v1.20: số ở 4 chỗ là số Giang tự điền (nhập / xuất không làm đổi). File Bravo tháng chỉ để so: tổng 4 chỗ khác số Bravo thì dòng đỏ. */
+  let TD = [];
+  function tonDs() {
+    const B = K.bravo, bm = {}; (B ? B.rows : []).forEach(r => { bm[r.ma] = r; });
+    const o = K.ton.map(t => Object.assign({}, t, { b: bm[t.ma] || null }));
+    const seen = {}; o.forEach(t => { seen[t.ma] = 1; });
+    (B ? B.rows : []).forEach(r => { if (!seen[r.ma]) o.push({ ma: r.ma, ten: r.ten, dvt: r.dvt, ton: 0, cho: { kho: 0, tu: 0, xe: 0, dv: 0 }, gia: r.gia, b: r }); });
+    o.forEach(t => { t.bsl = B ? (t.b ? t.b.sl : 0) : null; if (t.b && !t.ten) t.ten = t.b.ten; });
+    return o.sort((a, b) => a.ma.localeCompare(b.ma));
+  }
+  const lechB = (t, tong) => t.bsl != null && Math.round(((tong == null ? t.ton : tong) - t.bsl) * 100) !== 0;
   function drawTon() {
-    const coDk = K.phieu.some(p => p.loai === 'dauky' && p.tt !== 'Hủy');
-    $('#khDk').hidden = coDk;
-    $('#khTonBox').hidden = !coDk;
-    if (!coDk) return;
-    const co = K.ton.filter(t => t.ton > 0);
-    const thang = new Date().getMonth() + 1, nam = new Date().getFullYear();
-    const pThang = K.phieu.filter(p => p.tt !== 'Hủy' && ['sale', 'mkt', 'noibo'].includes(p.loai) && +p.ngay.slice(3, 5) === thang && +p.ngay.slice(6) === nam);
-    $('#khK1').textContent = co.length;
+    const B = K.bravo;
+    $('#khDk').hidden = true; $('#khTonBox').hidden = false;
+    TD = tonDs();
+    const co = TD.filter(t => t.ton > 0), lech = TD.filter(t => lechB(t));
+    $('#khK1').textContent = B ? lech.length : '—';
     $('#khK2').textContent = fm(co.reduce((t, x) => t + x.ton, 0));
-    $('#khK3').textContent = fm(Math.round(co.reduce((t, x) => t + x.ton * (x.gia || 0), 0) / 1e6 * 10) / 10) + ' tr';
-    $('#khK4').textContent = pThang.length;
+    $('#khK3').textContent = B ? fm(Math.round(B.rows.reduce((t, x) => t + (x.gt || x.sl * x.gia || 0), 0) / 1e6 * 10) / 10) + ' tr' : '—';
+    $('#khK4').textContent = B ? B.thang : 'Chưa nạp';
     const q = norm($('#khTonQ').value), am = $('#khTonAm').checked;
-    const sum = k => K.ton.reduce((t, x) => t + (x.cho[k] > 0 ? x.cho[k] : 0), 0);
-    $('#khTonVt').innerHTML = [['all', 'Mọi chỗ', K.ton.reduce((t, x) => t + Math.max(0, x.ton), 0)]].concat(CHO.map(c => [c[0], c[1], sum(c[0])]))
-      .map(c => `<button class="pill${VT === c[0] ? ' on' : ''}" type="button" data-vt="${c[0]}">${c[1]} · ${fm(c[2])}</button>`).join('');
-    let ds = K.ton.filter(t => SUA ? true : VT !== 'all' ? t.cho[VT] !== 0 : am ? true : t.ton !== 0 || CHO.some(c => t.cho[c[0]]));
+    if (VT === 'lech' && !B) VT = 'all';
+    const sum = k => TD.reduce((t, x) => t + (x.cho[k] > 0 ? x.cho[k] : 0), 0);
+    $('#khTonVt').innerHTML = [['all', 'Mọi chỗ', fm(TD.reduce((t, x) => t + Math.max(0, x.ton), 0))]].concat(CHO.map(c => [c[0], c[1], fm(sum(c[0]))]))
+      .concat(B ? [['lech', 'Lệch Bravo', lech.length + ' mã']] : [])
+      .map(c => `<button class="pill${VT === c[0] ? ' on' : ''}${c[0] === 'lech' && lech.length ? ' kh-lech-pill' : ''}" type="button" data-vt="${c[0]}">${c[1]} · ${c[2]}</button>`).join('');
+    let ds = TD.filter(t => SUA ? true : VT === 'lech' ? lechB(t) : VT !== 'all' ? t.cho[VT] !== 0 : am ? true : t.ton !== 0 || CHO.some(c => t.cho[c[0]]) || t.bsl || lechB(t));
     $('#khSuaBtn').hidden = !!SUA; $('#khSuaBar').hidden = !SUA; $('#khCcBtn').hidden = !!SUA;
     if (SUA) $('#khSuaN').textContent = Object.keys(SUA).filter(m => suaDoi(m)).length ? Object.keys(SUA).filter(m => suaDoi(m)).length + ' mã đã sửa' : 'Gõ số mới vào ô, xong bấm Lưu';
     if (q) ds = ds.filter(t => norm(t.ma + ' ' + t.ten).includes(q));
     const o = (n, dam) => `<td class="mono" style="text-align:right;${dam ? 'font-weight:800;' : ''}${n < 0 ? 'color:var(--bad)' : !n ? 'color:var(--muted)' : ''}">${n ? fm(n) : '·'}</td>`;
+    const bv = t => `<td class="mono kh-bv" style="text-align:right">${t.bsl == null ? '—' : t.bsl ? fm(t.bsl) : '·'}</td>`;
+    const gt = t => `<td class="mono small" style="text-align:right">${t.b ? fm(Math.round(t.b.gt || t.b.sl * t.b.gia)) : '—'}</td>`;
     const inp = (t, k) => { const v = SUA[t.ma] && k in SUA[t.ma] ? SUA[t.ma][k] : t.cho[k] || ''; const d = SUA[t.ma] && k in SUA[t.ma] && nb(v) !== (t.cho[k] || 0);
       return `<td style="text-align:right;padding:4px"><input class="inp mono kh-sua${d ? ' doi' : ''}" inputmode="decimal" data-ma="${esc(t.ma)}" data-k="${k}" value="${esc(String(v))}" placeholder="0"></td>`; };
-    if (SUA) { $('#khTonBody').innerHTML = ds.length ? ds.map(t => `<tr><td class="mono small">${esc(t.ma)}</td><td>${esc(t.ten)}<span class="sub2">${esc(t.dvt)}</span></td>
-      ${CHO.map(c => inp(t, c[0])).join('')}<td class="mono" style="text-align:right;font-weight:800" data-tong="${esc(t.ma)}">${fm(suaTong(t))}</td><td></td></tr>`).join('')
-      : '<tr><td colspan="8"><div class="empty">Không có mã phù hợp.</div></td></tr>'; return; }
-    $('#khTonBody').innerHTML = ds.length ? ds.map(t => `<tr data-ma="${esc(t.ma)}" style="cursor:pointer">
-      <td class="mono small">${esc(t.ma)}</td><td>${esc(t.ten)}<span class="sub2">${esc(t.dvt)}${t.cuoi ? ' · lần cuối ' + esc(t.cuoi) : ''}</span></td>
-      ${CHO.map(c => o(t.cho[c[0]], VT === c[0])).join('')}${o(t.ton, VT === 'all')}
-      <td class="mono small" style="text-align:right">${t.gia ? fm(Math.round(t.ton * t.gia)) : '—'}</td></tr>`).join('')
-      : `<tr><td colspan="8"><div class="empty">${q ? 'Không có mã phù hợp.' : 'Không có hàng ở chỗ này.'}</div></td></tr>`;
-    const dk = K.phieu.filter(p => p.loai === 'dauky' && p.tt !== 'Hủy')[0];
-    $('#khTonNote').textContent = dk ? `Tồn đầu kỳ: ${dk.cc} (${dk.ghi}). Tồn = đầu kỳ + nhập − xuất ± điều chỉnh sau kiểm kho.` : '';
+    if (SUA) { $('#khTonBody').innerHTML = ds.length ? ds.map(t => `<tr data-sua="${esc(t.ma)}" class="${lechB(t, suaTong(t)) ? 'kh-lech' : ''}"><td class="mono small">${esc(t.ma)}</td><td>${esc(t.ten)}<span class="sub2">${esc(t.dvt)}</span></td>
+      ${CHO.map(c => inp(t, c[0])).join('')}<td class="mono kh-tong" style="text-align:right;font-weight:800" data-tong="${esc(t.ma)}">${fm(suaTong(t))}</td>${bv(t)}${gt(t)}</tr>`).join('')
+      : '<tr><td colspan="9"><div class="empty">Không có mã phù hợp.</div></td></tr>'; return; }
+    $('#khTonBody').innerHTML = ds.length ? ds.map(t => `<tr data-ma="${esc(t.ma)}" class="${lechB(t) ? 'kh-lech' : ''}" style="cursor:pointer">
+      <td class="mono small">${esc(t.ma)}</td><td>${esc(t.ten)}<span class="sub2">${esc(t.dvt)}${t.cuoi ? ' · sửa lần cuối ' + esc(t.cuoi) : ''}</span></td>
+      ${CHO.map(c => o(t.cho[c[0]], VT === c[0])).join('')}${o(t.ton, VT === 'all').replace('<td class="mono"', '<td class="mono kh-tong"')}${bv(t)}${gt(t)}</tr>`).join('')
+      : `<tr><td colspan="9"><div class="empty">${q ? 'Không có mã phù hợp.' : VT === 'lech' ? 'Không có mã lệch. Tổng 4 chỗ khớp file Bravo.' : 'Không có hàng ở chỗ này.'}</div></td></tr>`;
+    $('#khTonNote').innerHTML = B ? `File Bravo tháng <b>${esc(B.thang)}</b> · ${B.rows.length} mã · nạp lúc ${esc(B.ngay)}. Dòng đỏ: tổng 4 chỗ khác số Bravo.` : 'Chưa nạp file Bravo tháng nào. Bấm "Nạp file Bravo tháng" để so.';
   }
   $('#khTonQ').oninput = drawTon; $('#khTonAm').onchange = drawTon;
   /* Sửa số ngay trên bảng: gõ số đang có ở từng chỗ → Lưu = 1 phiếu Điều chỉnh cho phần chênh */
-  const tonMa = ma => K.ton.find(x => x.ma === ma);
+  const tonMa = ma => TD.find(x => x.ma === ma);
   const suaTong = t => CHO.reduce((s, c) => s + (SUA[t.ma] && c[0] in SUA[t.ma] ? nb(SUA[t.ma][c[0]]) : t.cho[c[0]] || 0), 0);
   const suaDoi = ma => { const t = tonMa(ma), o = SUA[ma]; return t && o && CHO.some(c => c[0] in o && nb(o[c[0]]) !== (t.cho[c[0]] || 0)); };
   $('#khSuaBtn').onclick = () => { SUA = {}; VT = 'all'; drawTon(); toast('Gõ số mới vào ô, xong bấm Lưu'); };
@@ -143,6 +156,7 @@
     const ma = i.dataset.ma, t = tonMa(ma); (SUA[ma] = SUA[ma] || {})[i.dataset.k] = i.value;
     i.classList.toggle('doi', nb(i.value) !== (t.cho[i.dataset.k] || 0));
     const td = $(`[data-tong="${CSS.escape(ma)}"]`); if (td) td.textContent = fm(suaTong(t));
+    const tr = i.closest('tr'); if (tr) tr.classList.toggle('kh-lech', lechB(t, suaTong(t)));
     const n = Object.keys(SUA).filter(m => suaDoi(m)).length; $('#khSuaN').textContent = n ? n + ' mã đã sửa' : 'Gõ số mới vào ô, xong bấm Lưu';
   });
   $('#khTonBody').addEventListener('keydown', e => {
@@ -180,27 +194,23 @@
   });
   $('#khTonBody').onclick = e => { if (SUA) return; const tr = e.target.closest('tr[data-ma]'); if (!tr) return; SUB = 'so'; $('#khSoQ').value = tr.dataset.ma; soF = 'all'; draw(); };
   $('#khDkNgay').value = today();
-  $('#khDkFile').onchange = () => napBravo($('#khDkFile'), false);
-  $('#khDkLai').onclick = () => { SUB = 'ton'; $('#khDk').hidden = false; $('#khDkFile').value = ''; $('#khDkFile').click(); };
-  $('#khDkLaiFile').onchange = () => napBravo($('#khDkLaiFile'), true);
-  async function napBravo(inp, thay) {
+  /* Nạp file Bravo "Báo cáo tồn kho PHỤ KIỆN" mỗi tháng: chỉ để so, không đổi số ở 4 chỗ */
+  $('#khDkFile').onchange = () => napBravo($('#khDkFile'));
+  $('#khDkLaiFile').onchange = () => napBravo($('#khDkLaiFile'));
+  async function napBravo(inp) {
     const f = inp.files[0]; if (!f) return;
-    const st = $('#khDkKq');
     try {
-      st.innerHTML = '<span class="spin"></span> Đang đọc file…';
       const rows = await docBravo(f);
-      st.textContent = `Đọc được ${rows.length} mã · tổng ${fm(rows.reduce((t, r) => t + r.sl, 0))} món. Đang lưu…`;
-      const d = await api('khoNapDauKy', rows, vn($('#khDkNgay').value || today()), thay);
-      nap(d); st.textContent = ''; toast(`Đã nạp tồn đầu kỳ · ${rows.length} mã`); draw();
-    } catch (e) {
-      st.textContent = '';
-      if (String(e) === 'Đã có tồn đầu kỳ.') return toast('Đã có tồn đầu kỳ. Dùng "Nạp lại file Bravo" nếu muốn thay.', 1);
-      toast(e, 1);
-    } finally { inp.value = ''; }
+      const d0 = new Date(); d0.setDate(0); // mặc định: tháng trước
+      const mac = rows.thang || String(d0.getMonth() + 1).padStart(2, '0') + '/' + d0.getFullYear();
+      const th = await hoi(`Đọc được ${rows.length} mã · tổng ${fm(rows.reduce((t, r) => t + r.sl, 0))} món. File Bravo của tháng nào? Nạp lại cùng tháng thì thay bản cũ.`, 'mm/yyyy', 'Nạp', mac);
+      if (!th) return;
+      toast('Đang lưu…');
+      const d = await api('khoNapBravo', rows, th);
+      nap(d); VT = 'all'; SUB = 'ton'; toast(`Đã nạp file Bravo tháng ${d.th} · ${rows.length} mã`); draw();
+    } catch (e) { toast(e, 1); } finally { inp.value = ''; }
   }
 
-  /* ---------- Bảng món (dùng chung nhập, xuất, đề xuất mua) ---------- */
-  // F = { dong: [{ma, ten, dvt, sl, gia, vat, tru, ghi}] } · cot: cột hiện thêm (gia, vat, tru, ghi)
   function maInfo(ma) {
     ma = String(ma || '').trim().toUpperCase();
     const t = K.ton.find(x => x.ma === ma), d = K.dm.find(x => x.ma === ma);
@@ -218,9 +228,9 @@
     const choTxt = c => c ? CHO.filter(x => c[x[0]]).map(x => x[1] + ' ' + fm(c[x[0]])).join(' · ') || 'hết hàng' : '';
     const draw1 = () => {
       if (cot.includes('vat')) F.dong.forEach(r => { if (r.vat == null) r.vat = K.giay.thue; });
-      const minW = 24 + 34 + (cot.includes('tru') ? (cot.includes('ngoai') ? 112 : 60) : 0) + C.reduce((t, c) => t + (c[2] || 150), 0);
+      const minW = 24 + 34 + (cot.includes('tru') ? (cot.includes('ngoai') ? 112 : 0) : 0) + C.reduce((t, c) => t + (c[2] || 150), 0);
       box.innerHTML = `<div class="tbl-wrap"><table class="tbl tted" style="min-width:${minW}px"><thead><tr><th style="width:24px">#</th>` +
-        C.map(c => `<th${c[2] ? ` style="width:${c[2]}px"` : ''}>${c[1]}</th>`).join('') + (cot.includes('tru') ? (cot.includes('ngoai') ? '<th style="width:112px">Hàng</th>' : '<th style="width:60px">Trừ kho</th>') : '') + '<th style="width:34px"></th></tr></thead><tbody>' +
+        C.map(c => `<th${c[2] ? ` style="width:${c[2]}px"` : ''}>${c[1]}</th>`).join('') + (cot.includes('tru') ? (cot.includes('ngoai') ? '<th style="width:112px">Hàng</th>' : '') : '') + '<th style="width:34px"></th></tr></thead><tbody>' +
         F.dong.map((r, i) => {
           const inf = maInfo(r.ma), ton = inf && inf.ton != null ? inf.ton : null;
           return `<tr><td class="muted small">${i + 1}</td>` + C.map(c => {
@@ -228,8 +238,8 @@
             if (c[0] === 'vt') return `<td><select class="inp" data-r="${i}" data-k="vt">${CHO.map(x => `<option value="${x[0]}"${(r.vt || 'kho') === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></td>`;
             return `<td><input class="inp${c[3] ? ' mono' : ''}" data-r="${i}" data-k="${c[0]}" value="${esc(c[3] ? (v ? fm(v) : '') : (v == null ? '' : v))}"${c[3] ? ' inputmode="decimal" style="text-align:right"' : ''}${c[0] === 'ma' ? ' autocomplete="off" data-gy="1"' : ''}>` +
               (c[0] === 'ma' && r.ma ? `<span class="sub2" style="${ton == null ? 'color:var(--warn)' : (cot.includes('tru') || cot.includes('cho')) && r.tru !== false && ((inf.cho || {})[F.vt || r.vt || 'kho'] || 0) < (r.sl || 0) ? 'color:var(--bad)' : ''}">${ton == null ? 'Không có trong kho' : esc(choTxt(inf.cho))}</span>` : '') + '</td>';
-          }).join('') + (cot.includes('tru') ? (cot.includes('ngoai') ? `<td><select class="inp" data-r="${i}" data-k="nguon" style="min-width:104px"><option value="kho"${r.ngoai ? '' : r.tru !== false ? ' selected' : ''}>Trừ kho</option><option value="ngoai"${r.ngoai ? ' selected' : ''}>Mua ngoài</option><option value="khong"${!r.ngoai && r.tru === false ? ' selected' : ''}>Không trừ</option></select></td>`
-            : `<td style="text-align:center"><input type="checkbox" data-r="${i}" data-k="tru"${r.tru !== false ? ' checked' : ''}></td>`) : '') +
+          }).join('') + (cot.includes('tru') ? (cot.includes('ngoai') ? `<td><select class="inp" data-r="${i}" data-k="nguon" style="min-width:104px"><option value="kho"${r.ngoai ? '' : ' selected'}>Có sẵn</option><option value="ngoai"${r.ngoai ? ' selected' : ''}>Mua ngoài</option></select></td>`
+            : '') : '') +
             `<td><button class="btn sm" type="button" data-del="${i}" title="Bỏ dòng">✕</button></td></tr>`;
         }).join('') + '</tbody></table></div>';
       onChange && onChange();
@@ -277,7 +287,7 @@
     $$('#khNhNguon .pill').forEach(p => p.classList.toggle('on', p.dataset.n === NH.nguon));
     $('#khNhNccBox').hidden = NH.nguon !== 'ngoai'; $('#khNhChoBox').hidden = NH.nguon !== 'vf';
     $('#khNhCcL').textContent = NH.nguon === 'ngoai' ? 'Căn cứ (đề xuất bán hàng / khách, xe sale yêu cầu lắp)' : 'Căn cứ (phiếu đặt hàng P.DV)';
-    $('#khNhHint').textContent = NH.nguon === 'ngoai' ? 'PK ngoài: cuối tháng NCC xuất hóa đơn → vào "Đề xuất mua" gom các lần nhập trong tháng để làm phiếu thanh toán.' : 'PK VinFast: P.DV đặt, nhập và thanh toán. App chỉ cộng kho để theo dõi tồn.';
+    $('#khNhHint').textContent = NH.nguon === 'ngoai' ? 'PK ngoài: cuối tháng NCC xuất hóa đơn → vào "Đề xuất mua" gom các lần nhập trong tháng để làm phiếu thanh toán.' : 'PK VinFast: P.DV đặt, nhập và thanh toán. App lưu lịch sử nhập, không đổi số ở 4 chỗ.';
     $('#khNhNgay').value = NH.ngay; $('#khNhCc').value = NH.cc; $('#khNhGhi').value = NH.ghi; $('#khNhNcc').value = NH.ncc;
     const goiNcc = () => { if (NH.nguon === 'ngoai' && !NH.ncc) { const n = nccTuMa(NH.dong); if (n) { NH.ncc = n; $('#khNhNcc').value = n; } } };
     goiNcc(); $('#khNhNcc').value = NH.ncc;
@@ -475,7 +485,7 @@
     $('#khXuKh').value = XU.kh; $('#khXuSk').value = XU.sk; $('#khXuLx').value = XU.lx; $('#khXuSale').value = XU.sale;
     $('#khInCccd').value = IN.cccd; $('#khInDc').value = IN.dc; $('#khInDd').value = IN.dd;
     if (XL === 'noibo') $('#khNbCho').innerHTML = K.cho.xk.length ? K.cho.xk.map(p => `<button class="tt-xe" type="button" data-xk="${esc(p.id)}"><b>${esc(p.so ? 'Số ' + p.so : p.id)} · ${esc(p.ngay || 'chưa có ngày')} <span class="chip ${p.tt === 'Đã duyệt' ? 'ok' : 'mute'}">${esc(p.tt)}</span></b><span class="small muted">${p.dong.map(x => esc(x.ten || x.ma) + ' × ' + fm(x.sl)).join(' · ')}</span></button>`).join('')
-      : '<span class="small muted">Không có giấy xuất kho nào chưa trừ kho.</span>';
+      : '<span class="small muted">Không có giấy xuất kho nào chưa xuất.</span>';
     bangMon($('#khXuTbl'), XU, XL === 'sale' ? ['gia', 'vat', 'vt', 'tru', 'ngoai'] : XL === 'mkt' ? ['vt', 'tru', 'ngoai'] : ['vt', 'tru'], () => { if (!XU.ncc) XU.ncc = nccTuMa(XU.dong.filter(r => r.ngoai)); $('#khXuNccBox').hidden = !XU.dong.some(r => r.ngoai); $('#khXuNcc').value = XU.ncc || ''; a4Xuat(); });
   }
   $('#khXl').onclick = e => { const p = e.target.closest('.pill'); if (!p) return; XL = p.dataset.l; drawXuat(); };
@@ -525,7 +535,7 @@
   $('#khXuLuu').onclick = () => busy($('#khXuLuu'), 'Đang lưu', async () => {
     try {
       const d = await luuXuat(false); if (!d) return;
-      nap(d); XU.id = d.id; toast('Đã lưu, đã trừ kho · ' + d.id + (d.nk ? ' · món mua ngoài đã ghi nhập ' + d.nk : '') + (XL === 'sale' ? ' · bấm In để in giấy' : ''));
+      nap(d); XU.id = d.id; toast('Đã lưu · ' + d.id + (d.nk ? ' · món mua ngoài đã ghi nhập ' + d.nk : '') + (XL === 'sale' ? ' · bấm In để in giấy' : ''));
       if (XL === 'sale') { a4Xuat(); $('#khXuDaLuu').textContent = 'Đã lưu ' + d.id + ' · in xong bấm "Phiếu mới"'; }
       else { moiXuat(XL); drawXuat(); }
     } catch (e) { toast(e, 1); }
