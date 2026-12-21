@@ -127,7 +127,7 @@
       .concat(B ? [['lech', 'Lệch Bravo', lech.length + ' mã']] : [])
       .map(c => `<button class="pill${VT === c[0] ? ' on' : ''}${c[0] === 'lech' && lech.length ? ' kh-lech-pill' : ''}" type="button" data-vt="${c[0]}">${c[1]} · ${c[2]}</button>`).join('');
     let ds = TD.filter(t => SUA ? true : VT === 'lech' ? lechB(t) : VT !== 'all' ? t.cho[VT] !== 0 : am ? true : t.ton !== 0 || CHO.some(c => t.cho[c[0]]) || t.bsl || lechB(t));
-    $('#khSuaBtn').hidden = !!SUA; $('#khSuaBar').hidden = !SUA; $('#khCcBtn').hidden = !!SUA;
+    $('#khSuaBtn').hidden = !!SUA; $('#khSuaBar').hidden = !SUA; $('#khCcBtn').hidden = !!SUA; $('#khTkBtn').hidden = !!SUA;
     if (SUA) $('#khSuaN').textContent = Object.keys(SUA).filter(m => suaDoi(m)).length ? Object.keys(SUA).filter(m => suaDoi(m)).length + ' mã đã sửa' : 'Gõ số mới vào ô, xong bấm Lưu';
     if (q) ds = ds.filter(t => norm(t.ma + ' ' + t.ten).includes(q));
     const o = (n, dam) => `<td class="mono" style="text-align:right;${dam ? 'font-weight:800;' : ''}${n < 0 ? 'color:var(--bad)' : !n ? 'color:var(--muted)' : ''}">${n ? fm(n) : '·'}</td>`;
@@ -845,6 +845,24 @@
     if (xem) { $('#khKqA4').innerHTML = h; $('#khKqT').textContent = d.ky + ' · ' + d.tt; openDlg('khKqDlg'); KQ = h; return; }
     inA4(h.replace('<table', '<table'), 'Kết quả kiểm kho');
   }
+  /* v1.20.1: in thống kê theo chỗ (đang chọn 1 chỗ thì in chỗ đó, còn lại in cả 4) · số theo bảng tồn (số Giang điền) */
+  function inThongKe() {
+    const thu = ['tu', 'kho', 'xe', 'dv'], ds = CHO.some(c => c[0] === VT) ? [VT] : thu;
+    const c = 'border:1px solid #000;padding:3pt 4pt;font-size:11pt;vertical-align:middle', n = c + ';text-align:right';
+    const d = new Date(), z = x => String(x).padStart(2, '0'), ngay = z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear();
+    let h = `<p style="text-align:center;font-size:14pt;font-weight:bold;margin:0 0 2pt">THỐNG KÊ PHỤ KIỆN THEO VỊ TRÍ</p><p style="text-align:center;font-size:11pt;margin:0 0 10pt">Ngày ${ngay}</p>`;
+    ds.forEach((k, j) => {
+      const ten = CHO.find(x => x[0] === k)[1], rows = TD.filter(t => (t.cho[k] || 0) > 0);
+      h += `<p style="font-size:12pt;font-weight:bold;margin:${j ? 12 : 0}pt 0 4pt">${j + 1}. ${esc(ten.toUpperCase())} · ${rows.length} mã · ${fm(rows.reduce((s, t) => s + t.cho[k], 0))} món</p>`;
+      h += rows.length ? `<table style="width:100%;border-collapse:collapse;page-break-inside:auto"><tr>${['STT', 'Mã số', 'Tên mặt hàng', 'Đvt', 'Số lượng'].map(x => `<th style="${c};font-weight:bold;text-align:center">${x}</th>`).join('')}</tr>` +
+        rows.map((t, i) => `<tr><td style="${c};text-align:center;width:28pt">${i + 1}</td><td style="${c};white-space:nowrap">${esc(t.ma)}</td><td style="${c}">${esc(t.ten)}</td><td style="${c};text-align:center">${esc(t.dvt)}</td><td style="${n};font-weight:bold">${fm(t.cho[k])}</td></tr>`).join('') +
+        `<tr><td style="${c};font-weight:bold;text-align:center" colspan="4">TỔNG</td><td style="${n};font-weight:bold">${fm(rows.reduce((s, t) => s + t.cho[k], 0))}</td></tr></table>`
+        : '<p style="font-size:11pt;margin:0">Không có phụ kiện.</p>';
+    });
+    h += ky([['NGƯỜI LẬP', K.giay.nguoi]]);
+    inA4(h, ds.length === 1 ? 'Thống kê ' + CHO.find(x => x[0] === ds[0])[1] : 'Thống kê phụ kiện theo vị trí');
+  }
+  $('#khTkBtn').onclick = inThongKe;
   let KQ = '';
   $('#khKqIn').onclick = () => inA4(KQ, $('#khKqT').textContent);
 
